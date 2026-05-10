@@ -1,0 +1,153 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Météo Locale</title>
+<link rel="manifest" href="manifest.json">
+
+<link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
+<link rel="icon" type="image/png" sizes="32x32" href="favicon-32x32.png">
+<link rel="icon" type="image/png" sizes="16x16" href="favicon-16x16.png">
+
+<meta name="theme-color" content="#031b34">
+<style>
+:root{--line:#24527b;--txt:#f7f9ff;--muted:#b9c7dd;--blue:#5fc8ff;--violet:#c58cff;--red:#ff4d5d}
+*{box-sizing:border-box}
+body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;background:radial-gradient(circle at 50% 0,#0d355d 0,#031b34 42%,#000b18 100%);color:var(--txt)}
+.app{max-width:430px;margin:auto;min-height:100vh;padding:env(safe-area-inset-top) 10px 24px}
+.top{height:64px;display:flex;align-items:center;justify-content:space-between}
+.iconBtn{font-size:30px;color:#fff;background:transparent;border:0}
+.title{text-align:center}.title h1{margin:0;font-size:25px}.title p{margin:4px 0 0;color:var(--muted);font-size:15px}.updated{font-size:11px;color:#8aa7c4;margin-top:2px}
+.card{background:linear-gradient(145deg,rgba(6,36,72,.98),rgba(2,22,44,.98));border:1px solid rgba(72,120,180,.32);box-shadow:0 10px 30px rgba(0,0,0,.28),inset 0 0 60px rgba(40,120,255,.08);border-radius:22px;padding:16px;margin:10px 0;height:auto}.card:first-of-type{height:auto;min-height:0}
+.temp{font-size:122px;font-weight:200;letter-spacing:-8px;line-height:.88}.degree{font-size:42px;vertical-align:top;margin-left:4px}
+.desc{margin-top:12px;display:flex;gap:14px;align-items:center}.desc b{font-size:28px;line-height:1.1}.desc .muted{font-size:22px}.muted{color:var(--muted)}.red{color:var(--red)}.blue{color:var(--blue)}
+.wx{font-size:76px;display:inline-block;filter:drop-shadow(0 8px 10px rgba(0,0,0,.4))}.hour .wx,.days .wx{font-size:34px}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);border-top:1px solid rgba(255,255,255,.08);margin-top:14px;padding-top:11px;text-align:center;font-size:13px}
+.stats>div{border-right:1px solid var(--line)}.stats>div:last-child{border:0}.stats b{display:block;font-size:16px}
+.strip{display:grid;grid-template-columns:repeat(4,1fr);text-align:center}.strip>div{border-right:1px solid var(--line);min-height:62px}.strip>div:last-child{border:0}
+.label{font-size:13px;color:var(--muted)}.grid2{display:grid;grid-template-columns:1fr 1fr;gap:8px;align-items:stretch}
+.grid2 .card{padding:14px;min-height:132px;height:100%;display:flex;flex-direction:column;justify-content:center}.sectionTitle{margin:0 0 10px;font-size:16px;letter-spacing:.8px;font-weight:800;color:var(--violet)}
+.party{display:flex;align-items:center;gap:10px;height:100%}.party p{margin:0;line-height:1.25}.party b{font-size:19px}.emoji{font-size:30px}
+.moonDisk{width:46px;height:46px;border-radius:50%;display:inline-block;background:url('https://upload.wikimedia.org/wikipedia/commons/e/e1/FullMoon2010.jpg') center/cover no-repeat;box-shadow:0 0 18px rgba(255,255,255,.15)}
+.hourly{display:grid;grid-template-columns:repeat(5,1fr);text-align:center}.hour{border-right:1px solid var(--line);padding:2px}.hour:last-child{border:0}.hour b{font-size:16px}.hour .iconBox{height:54px;margin:8px 0 3px}.hour .t{font-size:21px;margin-top:8px}
+.days .row{display:grid;grid-template-columns:1.1fr .62fr .78fr .7fr 12px;align-items:center;gap:5px;padding:9px 0;border-bottom:1px solid rgba(255,255,255,.08)}
+.days .row:last-child{border:0}.dayName{font-weight:800}.date{font-size:12px;color:var(--muted)}
+@media(max-width:390px){.card{padding:13px}.grid2 .card{padding:12px;min-height:124px}.temp{font-size:86px}.degree{font-size:34px}.desc b{font-size:24px}.desc .muted{font-size:19px}.wx{font-size:58px}.card{padding:13px}.days .row{font-size:14px;grid-template-columns:1fr .55fr .68fr .65fr 10px}}
+
+.iconSvg{width:54px;height:42px;display:inline-block;filter:drop-shadow(0 5px 8px rgba(0,0,0,.3))}
+
+</style>
+</head>
+<body>
+<main class="app">
+<header class="top">
+<button class="iconBtn">☰</button>
+<div class="title"><h1>Météo Locale</h1><p>⌖ Sainte-Marie-aux-Chênes</p><div class="updated" id="updatedAt">mise à jour…</div></div>
+<button class="iconBtn" onclick="loadWeather()">⟳</button>
+</header>
+
+<section class="card">
+<div class="temp"><span id="temp">--</span><span class="degree">°C</span></div>
+<div class="desc"><span id="nowIcon" class="wx">⛅</span><div><b id="desc">Chargement...</b><br><span class="muted">Ressenti <span id="feel">--</span>°C</span></div></div>
+<div class="stats">
+<div><b><span class="red" id="max">--°</span> / <span class="blue" id="min">--°</span></b><span class="muted">Max / min</span></div>
+<div><b>💧 <span id="hum">--</span>%</b><span class="muted">Humidité</span></div>
+<div><b>💨 <span id="wind">--</span> km/h</b><span class="muted">Vent</span></div>
+<div><b>◴ <span id="pressure">--</span> hPa</b><span class="muted">Pression</span></div>
+</div>
+</section>
+
+<section class="card strip">
+<div><span id="sunriseIcon"></span><br><b id="sunrise">--:--</b><br><span class="label">Lever</span></div>
+<div><span id="sunsetIcon"></span><br><b id="sunset">--:--</b><br><span class="label">Coucher</span></div>
+<div><span id="uvIcon"></span><br><b>UV <span id="uv">--</span></b><br><span class="label" id="uvLabel">--</span></div>
+<div><span id="pressureIcon"></span><br><b><span id="press2">--</span> hPa</b><br><span class="label">Stable</span></div>
+</section>
+
+<section class="grid2">
+<div class="card"><h3 class="sectionTitle">FÊTE DU JOUR</h3><div class="party"><span class="emoji">🎉</span><p>Aujourd'hui nous fêtons<br><b id="saintName">...</b></p></div></div>
+<div class="card"><h3 class="sectionTitle">PROCHAINE PLEINE LUNE</h3><div class="party"><span class="moonDisk"></span><p><b id="fullMoonDate">...</b><br><span class="muted" id="fullMoonTime">heure...</span></p></div></div>
+</section>
+
+<section class="card"><h3 class="sectionTitle" style="color:#cbd8ff">PRÉVISIONS SUR 5 PROCHAINES HEURES</h3><div class="hourly" id="hourly"></div></section>
+<section class="card days"><h3 class="sectionTitle" style="color:#cbd8ff">PRÉVISIONS SUR 5 JOURS</h3><div id="days"></div></section>
+</main>
+
+<script>
+const LAT=49.193,LON=6.001;
+const labels={0:'Ciel dégagé',1:'Principalement dégagé',2:'Partiellement nuageux',3:'Couvert',45:'Brouillard',48:'Brouillard givrant',51:'Bruine faible',53:'Bruine',55:'Bruine dense',61:'Pluie faible',63:'Pluie',65:'Forte pluie',71:'Neige faible',73:'Neige',75:'Forte neige',80:'Averses faibles',81:'Averses',82:'Averses fortes',95:'Orage'};
+const pad=n=>String(n).padStart(2,'0');
+const fmt=t=>{const d=new Date(t);return pad(d.getHours())+':'+pad(d.getMinutes())};
+function icon(code,isDay=1){if(!isDay&&code===0)return '🌙';if(code===0)return '☀️';if(code<=2)return '⛅';if(code===3)return '☁️';if(code>=95)return '⛈️';if(code>=51)return '🌧️';return '☁️'}
+
+function sunriseSvg(){
+ return `<svg class="iconSvg" viewBox="0 0 80 60"><g stroke="#ffd43b" stroke-width="4" stroke-linecap="round"><path d="M40 9v8M18 30h8M54 30h8M24 14l6 6M56 14l-6 6"/></g><path d="M25 36a15 15 0 0 1 30 0" fill="none" stroke="#ffd43b" stroke-width="5"/><path d="M8 40h64M14 50h52" stroke="#ffd43b" stroke-width="4" stroke-linecap="round"/></svg>`;
+}
+function sunsetSvg(){
+ return `<svg class="iconSvg" viewBox="0 0 80 60"><g stroke="#ff8a2c" stroke-width="4" stroke-linecap="round"><path d="M40 9v8M18 30h8M54 30h8M24 14l6 6M56 14l-6 6"/></g><path d="M25 36a15 15 0 0 1 30 0" fill="#ff8a2c"/><path d="M8 40h64M14 50h52" stroke="#ff8a2c" stroke-width="4" stroke-linecap="round"/></svg>`;
+}
+function uvSvg(){
+ return `<svg class="iconSvg" viewBox="0 0 80 60"><g stroke="#ffd43b" stroke-width="4" stroke-linecap="round"><path d="M40 5v10M40 45v10M10 30h10M60 30h10M18 8l7 7M62 8l-7 7M18 52l7-7M62 52l-7-7"/></g><circle cx="40" cy="30" r="13" fill="none" stroke="#ffd43b" stroke-width="5"/></svg>`;
+}
+function pressureSvg(){
+ return `<svg class="iconSvg" viewBox="0 0 80 60"><circle cx="40" cy="31" r="22" fill="none" stroke="#d8e7ff" stroke-width="4"/><path d="M40 31l10-9" stroke="#d8e7ff" stroke-width="4" stroke-linecap="round"/></svg>`;
+}
+
+function nextFullMoon(){const syn=29.530588853,base=Date.UTC(2000,0,21,4,40),now=Date.now();let k=Math.ceil((now-base)/(syn*86400000));return new Date(base+k*syn*86400000)}
+async function loadSaint(){
+ const d=new Date(),j=d.getDate(),m=d.getMonth()+1,y=d.getFullYear();
+ try{
+  const r=await fetch(`https://nominis.cef.fr/json/saintdujour.php?jour=${j}&mois=${m}&annee=${y}`,{cache:'no-store'});
+  const data=await r.json();
+  let nom=data.response?.saintdujour?.nom||'';
+  nom=nom.replace(/^Saint(e)?\\s+/i,'').trim();
+  saintName.textContent=nom||'du jour';
+ }catch(e){saintName.textContent='du jour'}
+}
+function fill(data){
+ const c=data.current;
+ temp.textContent=Math.round(c.temperature_2m);
+ feel.textContent=Math.round(c.apparent_temperature);
+ desc.textContent=labels[c.weather_code]||'Variable';
+ nowIcon.textContent=icon(c.weather_code,c.is_day??1);
+ hum.textContent=c.relative_humidity_2m;
+ wind.textContent=Math.round(c.wind_speed_10m);
+ pressure.textContent=Math.round(c.pressure_msl);
+ press2.textContent=Math.round(c.pressure_msl);
+ updatedAt.textContent='mise à jour '+fmt(c.time||new Date());
+ max.textContent=Math.round(data.daily.temperature_2m_max[0])+'°';
+ min.textContent=Math.round(data.daily.temperature_2m_min[0])+'°';
+ sunrise.textContent=fmt(data.daily.sunrise[0]);
+ sunset.textContent=fmt(data.daily.sunset[0]);
+ uv.textContent=Math.round(data.daily.uv_index_max[0]);
+ uvLabel.textContent=data.daily.uv_index_max[0]<3?'Faible':data.daily.uv_index_max[0]<6?'Modéré':'Fort'; sunriseIcon.innerHTML=sunriseSvg(); sunsetIcon.innerHTML=sunsetSvg(); uvIcon.innerHTML=uvSvg(); pressureIcon.innerHTML=pressureSvg();
+
+ const fm=nextFullMoon();
+ fullMoonDate.innerHTML=fm.toLocaleDateString('fr-FR',{day:'numeric',month:'long',year:'numeric'});
+ fullMoonTime.textContent='à '+fm.toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'});
+
+ let start=data.hourly.time.findIndex(t=>new Date(t).getTime()>=Date.now());
+ if(start<0)start=0;
+ hourly.innerHTML='';
+ for(let i=start;i<Math.min(start+5,data.hourly.time.length);i++){
+  hourly.innerHTML+=`<div class="hour"><b>${fmt(data.hourly.time[i])}</b><div class="iconBox"><span class="wx">${icon(data.hourly.weather_code[i],data.hourly.is_day?data.hourly.is_day[i]:1)}</span></div><div class="blue">💧 ${data.hourly.precipitation_probability[i]}%</div><div class="t">${Math.round(data.hourly.temperature_2m[i])}°C</div></div>`;
+ }
+
+ days.innerHTML='';
+ for(let i=0;i<Math.min(5,data.daily.time.length);i++){
+  const d=new Date(data.daily.time[i]);
+  days.innerHTML+=`<div class="row"><div><div class="dayName">${i==0?'Aujourd’hui':i==1?'Demain':d.toLocaleDateString('fr-FR',{weekday:'long'})}</div><div class="date">${d.toLocaleDateString('fr-FR',{day:'numeric',month:'short'})}</div></div><div><span class="wx" style="font-size:30px">${icon(data.daily.weather_code[i],1)}</span></div><div><b>${Math.round(data.daily.temperature_2m_max[i])}°</b> / <span class="blue">${Math.round(data.daily.temperature_2m_min[i])}°</span></div><div class="blue">💧 ${data.daily.precipitation_probability_max[i]}%</div><div>›</div></div>`;
+ }
+}
+async function loadWeather(){
+ try{
+  const url=`https://api.open-meteo.com/v1/forecast?latitude=${LAT}&longitude=${LON}&current=temperature_2m,relative_humidity_2m,apparent_temperature,weather_code,pressure_msl,wind_speed_10m,is_day&hourly=temperature_2m,precipitation_probability,weather_code,is_day&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,wind_speed_10m_max,sunrise,sunset,uv_index_max&timezone=auto&forecast_days=5`;
+  const r=await fetch(url,{cache:'no-store'});
+  fill(await r.json());
+ }catch(e){desc.textContent='Météo indisponible'}
+}
+loadWeather();loadSaint();
+</script>
+</body>
+</html>
